@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Danh Sách Cổ Phiếu - VN Stock{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="card-body text-center py-5">
+                    <h1 class="display-4 fw-bold">
+                        <i class="fas fa-chart-line"></i> 
+                        Thị Trường Chứng Khoán Việt Nam
+                    </h1>
+                    <p class="lead">Theo dõi và dự đoán giá cổ phiếu với AI</p>
+                    <div class="mt-3">
+                        <span class="badge bg-light text-dark fs-6">
+                            <i class="fas fa-building"></i> {{ total_stocks }} Mã CK
+                        </span>
+                        <span class="badge bg-light text-dark fs-6 ms-2">
+                            <i class="fas fa-clock"></i> Cập nhật 6h/lần
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="row mb-4">
+        <div class="col-md-6 mx-auto">
+            <div class="input-group input-group-lg">
+                <span class="input-group-text">
+                    <i class="fas fa-search"></i>
+                </span>
+                <input type="text" class="form-control" id="searchInput" 
+                       placeholder="Tìm kiếm mã cổ phiếu...">
+            </div>
+        </div>
+    </div>
+
+    <!-- Stock List -->
+    <div class="row" id="stockList">
+        {% for stock in stocks %}
+        <div class="col-xl-3 col-lg-4 col-md-6 mb-4 stock-item" data-symbol="{{ stock.symbol }}">
+            <div class="card stock-card h-100 shadow-sm hover-shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="card-title mb-0 fw-bold">{{ stock.symbol }}</h5>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar-alt"></i> 
+                                {{ stock.date[:10] if stock.date else 'N/A' }}
+                            </small>
+                        </div>
+                        <span class="badge {% if stock.trend == 'up' %}bg-success{% else %}bg-danger{% endif %} rounded-pill">
+                            {% if stock.trend == 'up' %}
+                                <i class="fas fa-arrow-up"></i>
+                            {% else %}
+                                <i class="fas fa-arrow-down"></i>
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="price-section mb-3">
+                        <h3 class="price mb-0">{{ stock.current_price }} <small class="text-muted">VND</small></h3>
+                        <span class="price-change {% if stock.trend == 'up' %}text-success{% else %}text-danger{% endif %}">
+                            {{ stock.daily_return }}
+                        </span>
+                    </div>
+                    
+                    <div class="stock-info mb-3">
+                        <div class="d-flex justify-content-between">
+                            <small class="text-muted">
+                                <i class="fas fa-chart-bar"></i> Khối lượng
+                            </small>
+                            <small class="fw-semibold">{{ stock.volume }}</small>
+                        </div>
+                    </div>
+                    
+                    <a href="/stock/{{ stock.symbol }}" class="btn btn-primary w-100">
+                        <i class="fas fa-chart-area"></i> Xem Chi Tiết
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- No Results -->
+    <div class="row d-none" id="noResults">
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="fas fa-search"></i> Không tìm thấy mã cổ phiếu phù hợp
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Search functionality
+    document.getElementById('searchInput').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const stockItems = document.querySelectorAll('.stock-item');
+        let visibleCount = 0;
+        
+        stockItems.forEach(item => {
+            const symbol = item.dataset.symbol.toLowerCase();
+            if (symbol.includes(searchTerm)) {
+                item.classList.remove('d-none');
+                visibleCount++;
+            } else {
+                item.classList.add('d-none');
+            }
+        });
+        
+        // Show/hide no results message
+        if (visibleCount === 0) {
+            document.getElementById('noResults').classList.remove('d-none');
+        } else {
+            document.getElementById('noResults').classList.add('d-none');
+        }
+    });
+</script>
+{% endblock %}

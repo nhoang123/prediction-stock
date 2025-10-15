@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Tổng Quan Thị Trường{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4">
+        <i class="fas fa-chart-pie"></i> Dashboard Thị Trường
+    </h1>
+
+    <!-- Market Overview -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card text-center shadow h-100" style="border-left: 4px solid #007bff;">
+                <div class="card-body">
+                    <i class="fas fa-building fa-3x text-primary mb-3"></i>
+                    <h6 class="text-muted text-uppercase">Tổng Số Mã CK</h6>
+                    <h2 class="font-weight-bold">{{ total_stocks }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card text-center shadow h-100" style="border-left: 4px solid #28a745;">
+                <div class="card-body">
+                    <i class="fas fa-percentage fa-3x text-success mb-3"></i>
+                    <h6 class="text-muted text-uppercase">Thay Đổi TB</h6>
+                    <h2 class="font-weight-bold">{{ avg_return }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card text-center shadow h-100" style="border-left: 4px solid #ffc107;">
+                <div class="card-body">
+                    <i class="fas fa-chart-bar fa-3x text-warning mb-3"></i>
+                    <h6 class="text-muted text-uppercase">Tổng KL</h6>
+                    <h2 class="font-weight-bold small">{{ total_volume }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card text-center shadow h-100" style="border-left: 4px solid #17a2b8;">
+                <div class="card-body">
+                    <i class="fas fa-dollar-sign fa-3x text-info mb-3"></i>
+                    <h6 class="text-muted text-uppercase">Giá TB</h6>
+                    <h2 class="font-weight-bold">{{ avg_price }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Gainers and Losers -->
+    <div class="row">
+        <!-- Top Gainers -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-arrow-up"></i> Top 5 Tăng Mạnh
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Mã CK</th>
+                                    <th class="text-end">Giá</th>
+                                    <th class="text-end">Thay Đổi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for stock in top_gainers %}
+                                <tr>
+                                    <td>
+                                        <a href="/stock/{{ stock.symbol }}" class="fw-bold text-decoration-none">
+                                            {{ stock.symbol }}
+                                        </a>
+                                    </td>
+                                    <td class="text-end">{{ "%.0f"|format(stock.close_price) }}</td>
+                                    <td class="text-end text-success fw-bold">
+                                        +{{ "%.2f"|format(stock.daily_return) }}%
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Losers -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-arrow-down"></i> Top 5 Giảm Mạnh
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Mã CK</th>
+                                    <th class="text-end">Giá</th>
+                                    <th class="text-end">Thay Đổi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for stock in top_losers %}
+                                <tr>
+                                    <td>
+                                        <a href="/stock/{{ stock.symbol }}" class="fw-bold text-decoration-none">
+                                            {{ stock.symbol }}
+                                        </a>
+                                    </td>
+                                    <td class="text-end">{{ "%.0f"|format(stock.close_price) }}</td>
+                                    <td class="text-end text-danger fw-bold">
+                                        {{ "%.2f"|format(stock.daily_return) }}%
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

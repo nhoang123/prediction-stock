@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Lỗi - {{ error_code }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center" style="min-height: 60vh; align-items: center;">
+        <div class="col-md-8 text-center">
+            <div class="error-container">
+                <!-- Error Icon -->
+                {% if error_code == 404 %}
+                    <i class="fas fa-search fa-5x text-warning mb-4"></i>
+                    <h1 class="display-1 fw-bold text-primary">404</h1>
+                    <h2 class="mb-3">Không Tìm Thấy Trang</h2>
+                    <p class="lead text-muted">
+                        Trang bạn đang tìm kiếm không tồn tại hoặc đã được di chuyển.
+                    </p>
+                {% elif error_code == 500 %}
+                    <i class="fas fa-exclamation-triangle fa-5x text-danger mb-4"></i>
+                    <h1 class="display-1 fw-bold text-danger">500</h1>
+                    <h2 class="mb-3">Lỗi Máy Chủ</h2>
+                    <p class="lead text-muted">
+                        Đã xảy ra lỗi trên máy chủ. Vui lòng thử lại sau.
+                    </p>
+                {% elif error_code == 403 %}
+                    <i class="fas fa-ban fa-5x text-warning mb-4"></i>
+                    <h1 class="display-1 fw-bold text-warning">403</h1>
+                    <h2 class="mb-3">Truy Cập Bị Từ Chối</h2>
+                    <p class="lead text-muted">
+                        Bạn không có quyền truy cập vào trang này.
+                    </p>
+                {% else %}
+                    <i class="fas fa-times-circle fa-5x text-secondary mb-4"></i>
+                    <h1 class="display-1 fw-bold text-secondary">{{ error_code }}</h1>
+                    <h2 class="mb-3">Đã Có Lỗi Xảy Ra</h2>
+                    <p class="lead text-muted">
+                        {{ error_message or "Một lỗi không xác định đã xảy ra." }}
+                    </p>
+                {% endif %}
+
+                <!-- Error Details (if provided) -->
+                {% if error_details %}
+                <div class="alert alert-danger mt-4 text-start">
+                    <h6 class="alert-heading">
+                        <i class="fas fa-info-circle"></i> Chi Tiết Lỗi:
+                    </h6>
+                    <p class="mb-0 small font-monospace">{{ error_details }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Action Buttons -->
+                <div class="mt-5">
+                    <a href="/" class="btn btn-primary btn-lg me-2 mb-2">
+                        <i class="fas fa-home"></i> Về Trang Chủ
+                    </a>
+                    <button onclick="history.back()" class="btn btn-secondary btn-lg me-2 mb-2">
+                        <i class="fas fa-arrow-left"></i> Quay Lại
+                    </button>
+                    <a href="/dashboard" class="btn btn-info btn-lg mb-2">
+                        <i class="fas fa-chart-pie"></i> Dashboard
+                    </a>
+                </div>
+
+                <!-- Helpful Links -->
+                <div class="mt-5 pt-4 border-top">
+                    <h5 class="text-muted mb-3">Có thể bạn đang tìm kiếm:</h5>
+                    <div class="list-group">
+                        <a href="/" class="list-group-item list-group-item-action">
+                            <i class="fas fa-list text-primary"></i> Danh sách cổ phiếu
+                        </a>
+                        <a href="/predictions" class="list-group-item list-group-item-action">
+                            <i class="fas fa-crystal-ball text-success"></i> Dự đoán giá
+                        </a>
+                        <a href="/dashboard" class="list-group-item list-group-item-action">
+                            <i class="fas fa-chart-bar text-info"></i> Tổng quan thị trường
+                        </a>
+                        <a href="/about" class="list-group-item list-group-item-action">
+                            <i class="fas fa-info-circle text-warning"></i> Giới thiệu hệ thống
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Support Message -->
+                <div class="alert alert-info mt-4">
+                    <i class="fas fa-question-circle"></i> 
+                    Nếu bạn cho rằng đây là lỗi hệ thống, vui lòng liên hệ với quản trị viên.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.error-container {
+    animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.list-group-item {
+    transition: all 0.3s ease;
+}
+
+.list-group-item:hover {
+    transform: translateX(10px);
+    background-color: #f8f9fa;
+}
+</style>
+{% endblock %}

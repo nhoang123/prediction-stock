@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Dự Đoán Giá{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="mb-4">
+        <i class="fas fa-crystal-ball"></i> Dự Đoán Giá Cổ Phiếu
+    </h1>
+
+    <!-- Filter and Sort -->
+    <div class="card mb-4 shadow">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-4 mb-2 mb-md-0">
+                    <input type="text" id="searchInput" class="form-control" placeholder="Tìm kiếm mã cổ phiếu...">
+                </div>
+                <div class="col-md-4 mb-2 mb-md-0">
+                    <select id="confidenceFilter" class="form-select">
+                        <option value="">Tất cả độ tin cậy</option>
+                        <option value="high">Cao (>0.8)</option>
+                        <option value="medium">Trung bình (0.6-0.8)</option>
+                        <option value="low">Thấp (<0.6)</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select id="sortBy" class="form-select">
+                        <option value="date">Mới nhất</option>
+                        <option value="confidence_desc">Độ tin cậy (Cao → Thấp)</option>
+                        <option value="confidence_asc">Độ tin cậy (Thấp → Cao)</option>
+                        <option value="symbol">Mã CK (A-Z)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Predictions List -->
+    <div class="row" id="predictionsContainer">
+        {% for pred in predictions %}
+        <div class="col-md-6 col-lg-4 mb-4 prediction-card" 
+             data-symbol="{{ pred.symbol }}" 
+             data-confidence="{{ pred.confidence }}"
+             data-date="{{ pred.prediction_date }}">
+            <div class="card shadow h-100">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line"></i> {{ pred.symbol }}
+                    </h5>
+                    <span class="badge bg-light text-dark">
+                        <i class="far fa-calendar-alt"></i> {{ pred.prediction_date }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <!-- Current vs Predicted Price -->
+                    <div class="row text-center mb-3">
+                        <div class="col-6">
+                            <p class="text-muted small mb-1">Giá Hiện Tại</p>
+                            <h4 class="fw-bold">{{ "%.0f"|format(pred.current_price) }}</h4>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted small mb-1">Dự Đoán</p>
+                            <h4 class="fw-bold {% if pred.predicted_price > pred.current_price %}text-success{% else %}text-danger{% endif %}">
+                                {{ "%.0f"|format(pred.predicted_price) }}
+                            </h4>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- Price Change -->
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-muted">Thay Đổi:</span>
+                        <span class="fw-bold {% if pred.predicted_change > 0 %}text-success{% else %}text-danger{% endif %}">
+                            {% if pred.predicted_change > 0 %}
+                                <i class="fas fa-arrow-up"></i> +{{ "%.2f"|format(pred.predicted_change) }}%
+                            {% else %}
+                                <i class="fas fa-arrow-down"></i> {{ "%.2f"|format(pred.predicted_change) }}%
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <!-- Confidence Score -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="text-muted small">Độ Tin Cậy:</span>
+                            <span class="fw-bold">{{ "%.1f"|format(pred.confidence * 100) }}%</span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            {% set confidence_pct = pred.confidence * 100 %}
+                            {% if confidence_pct >= 80 %}
+                                {% set bar_color = 'bg-success' %}
+                            {% elif confidence_pct >= 60 %}
+                                {% set bar_color = 'bg-warning' %}
+                            {% else %}
+                                {% set bar_color = 'bg-danger' %}
+                            {% endif %}
+                            <div class="progress-bar {{ bar_color }}" 
+                                 role="progressbar" 
+                                 style="width: {{ confidence_pct }}%"
+                                 aria-valuenow="{{ confidence_pct }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recommendation -->
+                    <div class="alert {% if pred.predicted_change > 5 %}alert-success{% elif pred.predicted_change > 0 %}alert-info{% elif pred.predicted_change > -5 %}alert-warning{% else %}alert-danger{% endif %} py-2 mb-3 text-center">
+                        <small>
+                            <i class="fas fa-lightbulb"></i> 
+                            {% if pred.predicted_change > 5 %}
+                                <strong>Khuyến nghị: MUA</strong> - Tín hiệu tăng mạnh
+                            {% elif pred.predicted_change > 0 %}
+                                <strong>Khuyến nghị: MUA nhẹ</strong> - Tín hiệu tăng
+                            {% elif pred.predicted_change > -5 %}
+                                <strong>Khuyến nghị: GIỮ</strong> - Tín hiệu giảm nhẹ
+                            {% else %}
+                                <strong>Khuyến nghị: BÁN</strong> - Tín hiệu giảm mạnh
+                            {% endif %}
+                        </small>
+                    </div>
+
+                    <!-- View Details Button -->
+                    <a href="/stock/{{ pred.symbol }}" class="btn btn-primary w-100">
+                        <i class="fas fa-chart-area"></i> Xem Chi Tiết
+                    </a>
+                </div>
+                <div class="card-footer text-muted small">
+                    <i class="far fa-clock"></i> Cập nhật: {{ pred.prediction_date }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if not predictions %}
+    <div class="alert alert-info text-center">
+        <i class="fas fa-info-circle fa-3x mb-3"></i>
+        <h5>Chưa có dự đoán nào</h5>
+        <p>Hệ thống chưa có dữ liệu dự đoán. Vui lòng chạy module dự đoán để tạo dự báo giá.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const confidenceFilter = document.getElementById('confidenceFilter');
+    const sortBy = document.getElementById('sortBy');
+    const container = document.getElementById('predictionsContainer');
+    
+    function filterAndSort() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const confidenceValue = confidenceFilter.value;
+        const sortValue = sortBy.value;
+        
+        let cards = Array.from(document.querySelectorAll('.prediction-card'));
+        
+        // Filter
+        cards.forEach(card => {
+            const symbol = card.dataset.symbol.toLowerCase();
+            const confidence = parseFloat(card.dataset.confidence);
+            
+            let matchSearch = symbol.includes(searchTerm);
+            let matchConfidence = true;
+            
+            if (confidenceValue === 'high') {
+                matchConfidence = confidence > 0.8;
+            } else if (confidenceValue === 'medium') {
+                matchConfidence = confidence >= 0.6 && confidence <= 0.8;
+            } else if (confidenceValue === 'low') {
+                matchConfidence = confidence < 0.6;
+            }
+            
+            if (matchSearch && matchConfidence) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        // Sort visible cards
+        const visibleCards = cards.filter(card => card.style.display !== 'none');
+        
+        visibleCards.sort((a, b) => {
+            if (sortValue === 'date') {
+                return b.dataset.date.localeCompare(a.dataset.date);
+            } else if (sortValue === 'confidence_desc') {
+                return parseFloat(b.dataset.confidence) - parseFloat(a.dataset.confidence);
+            } else if (sortValue === 'confidence_asc') {
+                return parseFloat(a.dataset.confidence) - parseFloat(b.dataset.confidence);
+            } else if (sortValue === 'symbol') {
+                return a.dataset.symbol.localeCompare(b.dataset.symbol);
+            }
+        });
+        
+        // Re-append to container
+        visibleCards.forEach(card => container.appendChild(card));
+    }
+    
+    searchInput.addEventListener('input', filterAndSort);
+    confidenceFilter.addEventListener('change', filterAndSort);
+    sortBy.addEventListener('change', filterAndSort);
+});
+</script>
+{% endblock %}

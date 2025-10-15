@@ -1,0 +1,30 @@
+
+📊 BÁO CÁO DỰ ĐOÁN CHỨNG KHOÁN
+==================================================
+
+🎯 TỔNG QUAN
+- Tổng số dự đoán: 24
+- Sentiment tổng thể: Mixed/Neutral
+- Độ tin cậy trung bình: 0.83
+- Biến động giá trung bình: +0.22%
+
+📈 PHÂN BỔ SENTIMENT
+- Tích cực (Bullish): 45.8%
+- Tiêu cực (Bearish): 41.7%  
+- Trung lập: 12.5%
+
+🔍 CHI TIẾT DỰ ĐOÁN
+--------------------------------------------------
+ 1. ACB :   27,160 →   25,802 VND ( -5.00%) - Tin cậy: 0.90
+ 2. CTG :   54,492 →   52,700 VND ( -3.29%) - Tin cậy: 0.90
+ 3. FPT :  132,330 →  125,714 VND ( -5.00%) - Tin cậy: 0.90
+ 4. GAS :   82,932 →   86,984 VND ( +4.89%) - Tin cậy: 0.90
+ 5. MSN :   85,549 →   88,292 VND ( +3.21%) - Tin cậy: 0.90
+ 6. PLX :   45,377 →   47,646 VND ( +5.00%) - Tin cậy: 0.90
+ 7. SAB :  157,965 →  163,874 VND ( +3.74%) - Tin cậy: 0.90
+ 8. SSI :   32,700 →   34,335 VND ( +5.00%) - Tin cậy: 0.90
+ 9. TCB :   42,207 →   43,330 VND ( +2.66%) - Tin cậy: 0.90
+10. VCB :   64,146 →   67,354 VND ( +5.00%) - Tin cậy: 0.90
+
+⚠️ LƯU Ý: Đây chỉ là dự đoán kỹ thuật, không phải lời khuyên đầu tư.
+Ngày tạo báo cáo: 2025-10-15 17:00:28

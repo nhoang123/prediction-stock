@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block title %}{{ stock_info.symbol }} - Chi Tiết Cổ Phiếu{% endblock %}
+
+{% block extra_css %}
+<!-- TradingView Lightweight Charts -->
+<script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Back Button -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <a href="/" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left"></i> Quay Lại
+            </a>
+        </div>
+    </div>
+
+    <!-- Stock Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h2 class="mb-0">
+                                <i class="fas fa-building text-primary"></i> 
+                                {{ stock_info.symbol }}
+                            </h2>
+                            <h3 class="price-lg mt-2">
+                                {{ stock_info.current_price }} <small class="text-muted">VND</small>
+                            </h3>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <button class="btn btn-success btn-lg" id="predictBtn">
+                                <i class="fas fa-magic"></i> Dự Đoán Giá
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stock Info Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card text-center shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">
+                        <i class="fas fa-chart-line"></i> Giá Mở Cửa
+                    </h6>
+                    <h4 class="mb-0">{{ stock_info.open }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card text-center shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">
+                        <i class="fas fa-arrow-up text-success"></i> Cao Nhất
+                    </h6>
+                    <h4 class="mb-0">{{ stock_info.high }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card text-center shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">
+                        <i class="fas fa-arrow-down text-danger"></i> Thấp Nhất
+                    </h6>
+                    <h4 class="mb-0">{{ stock_info.low }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card text-center shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">
+                        <i class="fas fa-chart-bar"></i> Khối Lượng
+                    </h6>
+                    <h4 class="mb-0 small">{{ stock_info.volume }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Technical Indicators -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-2">RSI (14)</h6>
+                    <h4 class="mb-0">{{ stock_info.rsi }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-2">MA5</h6>
+                    <h4 class="mb-0">{{ stock_info.ma_5 }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-2">MA20</h6>
+                    <h4 class="mb-0">{{ stock_info.ma_20 }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Candlestick Chart -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-candlestick"></i> Biểu Đồ Nến
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="candlestick-chart" style="height: 500px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Volume Chart -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar"></i> Khối Lượng Giao Dịch
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="volume-chart" style="height: 200px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prediction Result Modal -->
+    <div class="modal fade" id="predictionModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-magic"></i> Kết Quả Dự Đoán
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="predictionResult">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Đang dự đoán...</span>
+                        </div>
+                        <p class="mt-3">Đang phân tích và dự đoán...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const chartData = {{ chart_data | tojson }};
+    const symbol = "{{ stock_info.symbol }}";
+
+    // Create Candlestick Chart
+    const chartContainer = document.getElementById('candlestick-chart');
+    const chart = LightweightCharts.createChart(chartContainer, {
+        width: chartContainer.clientWidth,
+        height: 500,
+        layout: {
+            background: { color: '#ffffff' },
+            textColor: '#333',
+        },
+        grid: {
+            vertLines: { color: '#f0f0f0' },
+            horzLines: { color: '#f0f0f0' },
+        },
+        timeScale: {
+            timeVisible: true,
+            secondsVisible: false,
+        },
+    });
+
+    const candlestickSeries = chart.addCandlestickSeries({
+        upColor: '#26a69a',
+        downColor: '#ef5350',
+        borderVisible: false,
+        wickUpColor: '#26a69a',
+        wickDownColor: '#ef5350',
+    });
+
+    // Prepare data
+    const candleData = chartData.map(item => ({
+        time: item.date.split(' ')[0],
+        open: item.open_price,
+        high: item.high_price,
+        low: item.low_price,
+        close: item.close_price
+    }));
+
+    candlestickSeries.setData(candleData);
+    chart.timeScale().fitContent();
+
+    // Create Volume Chart
+    const volumeContainer = document.getElementById('volume-chart');
+    const volumeChart = LightweightCharts.createChart(volumeContainer, {
+        width: volumeContainer.clientWidth,
+        height: 200,
+        layout: {
+            background: { color: '#ffffff' },
+            textColor: '#333',
+        },
+        grid: {
+            vertLines: { color: '#f0f0f0' },
+            horzLines: { color: '#f0f0f0' },
+        },
+    });
+
+    const volumeSeries = volumeChart.addHistogramSeries({
+        color: '#26a69a',
+        priceFormat: {
+            type: 'volume',
+        },
+    });
+
+    const volumeData = chartData.map(item => ({
+        time: item.date.split(' ')[0],
+        value: item.volume,
+        color: item.close_price >= item.open_price ? '#26a69a' : '#ef5350'
+    }));
+
+    volumeSeries.setData(volumeData);
+    volumeChart.timeScale().fitContent();
+
+    // Responsive charts
+    window.addEventListener('resize', () => {
+        chart.applyOptions({ width: chartContainer.clientWidth });
+        volumeChart.applyOptions({ width: volumeContainer.clientWidth });
+    });
+
+    // Prediction Button
+    document.getElementById('predictBtn').addEventListener('click', async function() {
+        const modal = new bootstrap.Modal(document.getElementById('predictionModal'));
+        modal.show();
+
+        try {
+            const response = await fetch(`/api/predict/${symbol}`);
+            const data = await response.json();
+
+            if (data.success) {
+                const priceChange = data.price_change;
+                const isPositive = priceChange > 0;
+                const changeClass = isPositive ? 'text-success' : 'text-danger';
+                const changeIcon = isPositive ? 'fa-arrow-up' : 'fa-arrow-down';
+
+                document.getElementById('predictionResult').innerHTML = `
+                    <div class="text-center mb-4">
+                        <h3 class="mb-3">
+                            <span class="badge ${isPositive ? 'bg-success' : 'bg-danger'} fs-4">
+                                ${data.symbol}
+                            </span>
+                        </h3>
+                        <h2 class="display-4 ${changeClass}">
+                            <i class="fas ${changeIcon}"></i>
+                            ${priceChange > 0 ? '+' : ''}${priceChange.toFixed(2)}%
+                        </h2>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">Giá Hiện Tại</h6>
+                                    <h4>${data.current_price.toLocaleString()} VND</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <h6>Giá Dự Đoán (1 tuần)</h6>
+                                    <h4>${data.predicted_price.toLocaleString()} VND</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6>Độ Tin Cậy</h6>
+                        <div class="progress" style="height: 30px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: ${data.confidence * 100}%">
+                                ${(data.confidence * 100).toFixed(0)}%
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6>Phân Tích</h6>
+                        <p class="text-muted">${data.analysis}</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <h6>Các Yếu Tố Rủi Ro</h6>
+                        <ul class="list-group">
+                            ${data.risk_factors.map(risk => `
+                                <li class="list-group-item">
+                                    <i class="fas fa-exclamation-triangle text-warning"></i> ${risk}
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <small>Dự đoán dựa trên phân tích kỹ thuật, không phải lời khuyên đầu tư.</small>
+                    </div>
+                `;
+            } else {
+                document.getElementById('predictionResult').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-times-circle"></i> Lỗi: ${data.error}
+                    </div>
+                `;
+            }
+        } catch (error) {
+            document.getElementById('predictionResult').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-times-circle"></i> Lỗi kết nối: ${error.message}
+                </div>
+            `;
+        }
+    });
+</script>
+{% endblock %}
