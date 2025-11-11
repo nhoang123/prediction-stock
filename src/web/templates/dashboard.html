@@ -4,9 +4,28 @@
 
 {% block content %}
 <div class="container">
-    <h1 class="mb-4">
-        <i class="fas fa-chart-pie"></i> Dashboard Thị Trường
-    </h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0">
+            <i class="fas fa-chart-pie"></i> Dashboard Thị Trường
+        </h1>
+        <div class="text-end">
+            <div class="mb-1">
+                <span class="badge bg-info">
+                    <i class="fas fa-sync-alt"></i> Crawl: Mỗi 2 phút
+                </span>
+                <span class="badge bg-success ms-1">
+                    <i class="fas fa-desktop"></i> Dashboard: Mỗi 2 phút
+                </span>
+            </div>
+            <small class="text-muted d-block">
+                <i class="fas fa-clock"></i> 
+                Cập nhật lần cuối: <span id="last-update" class="fw-bold">Đang tải...</span>
+            </small>
+            <span id="update-indicator" class="badge bg-warning mt-1" style="display: none;">
+                <i class="fas fa-sync fa-spin"></i> Đang tải dữ liệu mới...
+            </span>
+        </div>
+    </div>
 
     <!-- Market Overview -->
     <div class="row mb-4">
@@ -15,7 +34,7 @@
                 <div class="card-body">
                     <i class="fas fa-building fa-3x text-primary mb-3"></i>
                     <h6 class="text-muted text-uppercase">Tổng Số Mã CK</h6>
-                    <h2 class="font-weight-bold">{{ total_stocks }}</h2>
+                    <h2 class="font-weight-bold total_stocks-value">{{ total_stocks }}</h2>
                 </div>
             </div>
         </div>
@@ -24,7 +43,7 @@
                 <div class="card-body">
                     <i class="fas fa-percentage fa-3x text-success mb-3"></i>
                     <h6 class="text-muted text-uppercase">Thay Đổi TB</h6>
-                    <h2 class="font-weight-bold">{{ avg_return }}</h2>
+                    <h2 class="font-weight-bold avg_return-value">{{ avg_return }}</h2>
                 </div>
             </div>
         </div>
@@ -33,7 +52,7 @@
                 <div class="card-body">
                     <i class="fas fa-chart-bar fa-3x text-warning mb-3"></i>
                     <h6 class="text-muted text-uppercase">Tổng KL</h6>
-                    <h2 class="font-weight-bold small">{{ total_volume }}</h2>
+                    <h2 class="font-weight-bold small total_volume-value">{{ total_volume }}</h2>
                 </div>
             </div>
         </div>
@@ -42,7 +61,7 @@
                 <div class="card-body">
                     <i class="fas fa-dollar-sign fa-3x text-info mb-3"></i>
                     <h6 class="text-muted text-uppercase">Giá TB</h6>
-                    <h2 class="font-weight-bold">{{ avg_price }}</h2>
+                    <h2 class="font-weight-bold avg_price-value">{{ avg_price }}</h2>
                 </div>
             </div>
         </div>
@@ -68,7 +87,7 @@
                                     <th class="text-end">Thay Đổi</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody class="top-gainers-tbody">
                                 {% for stock in top_gainers %}
                                 <tr>
                                     <td>
@@ -107,7 +126,7 @@
                                     <th class="text-end">Thay Đổi</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody class="top-losers-tbody">
                                 {% for stock in top_losers %}
                                 <tr>
                                     <td>
@@ -129,4 +148,201 @@
         </div>
     </div>
 </div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .update-flash {
+        animation: flashBg 0.6s ease;
+    }
+    
+    @keyframes flashBg {
+        0%, 100% { background-color: transparent; }
+        50% { background-color: #d4edda; }
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .card {
+        transition: transform 0.3s ease;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .badge {
+        font-size: 0.85rem;
+        padding: 0.4rem 0.8rem;
+    }
+    
+    #last-update {
+        color: #28a745;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let updateInProgress = false;
+    let updateInProgress = false;
+    
+    // ========== REAL-TIME AUTO REFRESH (Every 2 minutes) ==========
+    async function updateDashboardStats() {
+        if (updateInProgress) {
+            console.log('⏳ Update already in progress, skipping...');
+            return;
+        }
+        
+        updateInProgress = true;
+        const indicator = document.getElementById('update-indicator');
+        if (indicator) indicator.style.display = 'inline-block';
+        
+        try {
+            const response = await fetch('/api/dashboard/stats');
+            const data = await response.json();
+            
+            if (data.success) {
+                // Update statistics cards
+                const statsCards = {
+                    'total_stocks': data.stats.total_stocks,
+                    'avg_return': data.stats.avg_return,
+                    'total_volume': data.stats.total_volume,
+                    'avg_price': data.stats.avg_price
+                };
+                
+                // Update each stat with flash animation
+                Object.keys(statsCards).forEach(key => {
+                    const elem = document.querySelector(`.${key}-value`);
+                    if (elem) {
+                        const newValue = statsCards[key].toString();
+                        if (elem.textContent !== newValue) {
+                            elem.textContent = newValue;
+                            elem.classList.add('update-flash');
+                            setTimeout(() => elem.classList.remove('update-flash'), 600);
+                        }
+                    }
+                });
+                
+                // Update top gainers table
+                if (data.top_gainers && data.top_gainers.length > 0) {
+                    updateTopList('gainers', data.top_gainers);
+                }
+                
+                // Update top losers table
+                if (data.top_losers && data.top_losers.length > 0) {
+                    updateTopList('losers', data.top_losers);
+                }
+                
+                // Update last update time
+                const lastUpdate = document.getElementById('last-update');
+                if (lastUpdate) {
+                    const now = new Date();
+                    lastUpdate.textContent = now.toLocaleTimeString('vi-VN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    });
+                }
+                
+                console.log('✅ Dashboard stats updated at', new Date().toLocaleTimeString());
+                console.log('📊 Data timestamp from server:', data.timestamp);
+            } else {
+                console.error('❌ Error from API:', data.error);
+            }
+        } catch (error) {
+            console.error('❌ Error updating dashboard:', error);
+        } finally {
+            updateInProgress = false;
+            if (indicator) indicator.style.display = 'none';
+        }
+    }
+    
+    function updateTopList(type, stocks) {
+        const tbody = document.querySelector(`.top-${type}-tbody`);
+        if (!tbody) return;
+        
+        // Store current symbols to detect changes
+        const currentSymbols = Array.from(tbody.querySelectorAll('tr')).map(
+            row => row.querySelector('a')?.textContent.trim()
+        );
+        const newSymbols = stocks.map(s => s.symbol);
+        const hasChanges = JSON.stringify(currentSymbols) !== JSON.stringify(newSymbols);
+        
+        if (!hasChanges && stocks.length === currentSymbols.length) {
+            // Only update prices and returns if symbols haven't changed
+            stocks.forEach((stock, index) => {
+                const row = tbody.children[index];
+                if (row) {
+                    const priceCell = row.children[1];
+                    const changeCell = row.children[2];
+                    
+                    // Update price (already multiplied by 1000 in backend)
+                    const newPrice = stock.close_price.toLocaleString('vi-VN');
+                    if (priceCell && priceCell.textContent !== newPrice) {
+                        priceCell.textContent = newPrice;
+                        priceCell.classList.add('update-flash');
+                        setTimeout(() => priceCell.classList.remove('update-flash'), 600);
+                    }
+                    
+                    // Update change percentage
+                    const sign = stock.daily_return > 0 ? '+' : '';
+                    const newChange = `${sign}${stock.daily_return.toFixed(2)}%`;
+                    if (changeCell && changeCell.textContent !== newChange) {
+                        changeCell.textContent = newChange;
+                        changeCell.classList.add('update-flash');
+                        setTimeout(() => changeCell.classList.remove('update-flash'), 600);
+                    }
+                }
+            });
+            return;
+        }
+        
+        // Rebuild entire table if symbols changed
+        tbody.innerHTML = '';
+        
+        stocks.forEach(stock => {
+            const row = document.createElement('tr');
+            row.style.animation = 'fadeIn 0.5s ease';
+            
+            const changeClass = stock.daily_return >= 0 ? 'text-success' : 'text-danger';
+            const sign = stock.daily_return > 0 ? '+' : '';
+            
+            row.innerHTML = `
+                <td>
+                    <a href="/stock/${stock.symbol}" class="fw-bold text-decoration-none">
+                        ${stock.symbol}
+                    </a>
+                </td>
+                <td class="text-end">${stock.close_price.toLocaleString('vi-VN')}</td>
+                <td class="text-end ${changeClass} fw-bold">
+                    ${sign}${stock.daily_return.toFixed(2)}%
+                </td>
+            `;
+            
+            tbody.appendChild(row);
+        });
+    }
+    
+    // Update every 2 minutes (120 seconds) - SYNCED with backend crawl
+    // Backend crawls every 2 minutes, we update 10 seconds after to ensure fresh data
+    const UPDATE_INTERVAL = 120000; // 2 minutes in milliseconds
+    const INITIAL_DELAY = 10000; // 10 seconds initial delay for first crawl to complete
+    
+    setInterval(updateDashboardStats, UPDATE_INTERVAL);
+    
+    // Initial update after 10 seconds (wait for first crawl cycle)
+    setTimeout(updateDashboardStats, INITIAL_DELAY);
+    
+    console.log(`🔄 Dashboard auto-update enabled (every ${UPDATE_INTERVAL / 1000} seconds)`);
+    console.log(`⏰ First update will run in ${INITIAL_DELAY / 1000} seconds`);
+    console.log('📡 Synced with backend crawl cycle (every 2 minutes)');
+});
+});
+</script>
 {% endblock %}

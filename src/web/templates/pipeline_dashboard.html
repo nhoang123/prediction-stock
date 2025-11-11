@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block title %}Pipeline Dashboard - Stock Prediction{% endblock %}
+
+{% block extra_css %}
+<style>
+    .pipeline-card {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+    }
+    
+    .pipeline-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .metric-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #667eea;
+    }
+    
+    .status-badge {
+        font-size: 1rem;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+    }
+    
+    .blink {
+        animation: blink 2s ease-in-out infinite;
+    }
+    
+    @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card pipeline-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="card-body text-white text-center py-4">
+                    <h2 class="mb-2">
+                        <i class="fas fa-cogs"></i> Real-time Data Pipeline
+                    </h2>
+                    <p class="mb-0">Giám sát hệ thống cào dữ liệu và xử lý tự động</p>
+                    <div class="mt-3">
+                        <span class="status-badge bg-success blink" id="pipelineStatus">
+                            <i class="fas fa-circle" style="font-size: 8px;"></i> ACTIVE
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Metrics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="pipeline-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-database fa-3x text-primary mb-3"></i>
+                    <h6 class="text-muted">Realtime Records</h6>
+                    <div class="metric-value" id="realtimeCount">...</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="pipeline-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-chart-line fa-3x text-success mb-3"></i>
+                    <h6 class="text-muted">Processed Records</h6>
+                    <div class="metric-value" id="cleanCount">...</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="pipeline-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-clock fa-3x text-warning mb-3"></i>
+                    <h6 class="text-muted">Last Update</h6>
+                    <div class="metric-value" style="font-size: 1.2rem;" id="lastUpdate">...</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="pipeline-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-sync-alt fa-3x text-info mb-3"></i>
+                    <h6 class="text-muted">Next Crawl</h6>
+                    <div class="metric-value" style="font-size: 1.2rem;" id="nextCrawl">...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Schedule Info -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="pipeline-card">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">
+                        <i class="fas fa-calendar-alt"></i> Pipeline Schedule
+                    </h5>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="alert alert-primary">
+                                <h6><i class="fas fa-bolt"></i> Real-time Crawl</h6>
+                                <p class="mb-0">⏰ Mỗi <strong>2 phút</strong></p>
+                                <small class="text-muted">Cào dữ liệu giá real-time</small>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="alert alert-success">
+                                <h6><i class="fas fa-cog"></i> Data Processing</h6>
+                                <p class="mb-0">⏰ Sau mỗi crawl</p>
+                                <small class="text-muted">Xử lý & cập nhật stock_clean</small>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="alert alert-info">
+                                <h6><i class="fas fa-download"></i> Full Crawl</h6>
+                                <p class="mb-0">⏰ Mỗi <strong>24 giờ</strong></p>
+                                <small class="text-muted">Cào dữ liệu lịch sử đầy đủ</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Live Data Table -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="pipeline-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-table"></i> Live Stock Data
+                        </h5>
+                        <div>
+                            <button class="btn btn-sm btn-warning me-2" onclick="manualTriggerPipeline()">
+                                <i class="fas fa-play"></i> Run Pipeline Now
+                            </button>
+                            <button class="btn btn-sm btn-primary" onclick="refreshData()">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="liveDataTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Price</th>
+                                    <th>Change %</th>
+                                    <th>Volume</th>
+                                    <th>Last Update</th>
+                                </tr>
+                            </thead>
+                            <tbody id="liveDataBody">
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">
+                                        <i class="fas fa-spinner fa-spin"></i> Loading...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let refreshInterval;
+    
+    async function loadPipelineStatus() {
+        try {
+            const response = await fetch('/api/pipeline/status');
+            const result = await response.json();
+            
+            if (result.success && result.status) {
+                const status = result.status;
+                
+                // Update metrics
+                document.getElementById('realtimeCount').textContent = 
+                    status.realtime_records.toLocaleString();
+                document.getElementById('cleanCount').textContent = 
+                    status.clean_records.toLocaleString();
+                
+                // Last update
+                if (status.latest_data) {
+                    const lastUpdate = new Date(status.latest_data);
+                    document.getElementById('lastUpdate').textContent = 
+                        lastUpdate.toLocaleTimeString('vi-VN');
+                }
+                
+                // Next crawl (2 minutes from last update)
+                if (status.latest_data) {
+                    const nextCrawl = new Date(new Date(status.latest_data).getTime() + 2*60000);
+                    document.getElementById('nextCrawl').textContent = 
+                        nextCrawl.toLocaleTimeString('vi-VN');
+                }
+            }
+        } catch (error) {
+            console.error('Error loading pipeline status:', error);
+        }
+    }
+    
+    async function loadLiveData() {
+        try {
+            const response = await fetch('/api/realtime/all');
+            const result = await response.json();
+            
+            if (result.success && result.data) {
+                const tbody = document.getElementById('liveDataBody');
+                tbody.innerHTML = '';
+                
+                result.data.forEach(stock => {
+                    const row = document.createElement('tr');
+                    
+                    const changeClass = stock.change_percent >= 0 ? 'text-success' : 'text-danger';
+                    const changeIcon = stock.change_percent >= 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+                    
+                    row.innerHTML = `
+                        <td><strong>${stock.symbol}</strong></td>
+                        <td>${stock.current_price ? (stock.current_price * 1000).toLocaleString('vi-VN') : 'N/A'}</td>
+                        <td class="${changeClass}">
+                            <i class="fas ${changeIcon}"></i>
+                            ${stock.change_percent !== undefined ? stock.change_percent.toFixed(2) + '%' : 'N/A'}
+                        </td>
+                        <td>${stock.volume ? stock.volume.toLocaleString('vi-VN') : 'N/A'}</td>
+                        <td>${new Date(stock.timestamp).toLocaleTimeString('vi-VN')}</td>
+                    `;
+                    
+                    tbody.appendChild(row);
+                });
+            }
+        } catch (error) {
+            console.error('Error loading live data:', error);
+        }
+    }
+    
+    async function manualTriggerPipeline() {
+        if (!confirm('Chạy pipeline ngay bây giờ? Quá trình có thể mất 1-2 phút.')) {
+            return;
+        }
+        
+        const btn = event.target.closest('button');
+        const originalHTML = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Running...';
+        
+        try {
+            const response = await fetch('/api/pipeline/trigger', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                alert('✅ Pipeline chạy thành công!\n\n' + 
+                      'Crawled: ' + (result.results.steps.crawl?.count || 0) + ' symbols\n' +
+                      'Processed: ' + (result.results.steps.process?.count || 0) + ' records\n' +
+                      'Time: ' + (result.results.elapsed_time?.toFixed(2) || 0) + 's');
+                await refreshData();
+            } else {
+                alert('❌ Lỗi: ' + result.error);
+            }
+        } catch (error) {
+            alert('❌ Lỗi: ' + error.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+        }
+    }
+    
+    async function refreshData() {
+        await Promise.all([
+            loadPipelineStatus(),
+            loadLiveData()
+        ]);
+    }
+    
+    // Initial load
+    refreshData();
+    
+    // Auto-refresh every 30 seconds
+    refreshInterval = setInterval(refreshData, 30000);
+    
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+        clearInterval(refreshInterval);
+    });
+</script>
+{% endblock %}

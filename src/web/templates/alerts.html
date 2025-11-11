@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Cảnh Báo Giá - Stock Prediction{% endblock %}
+
+{% block extra_css %}
+<style>
+    .alerts-header {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+        color: white;
+        padding: 3rem 0;
+        margin-bottom: 2rem;
+        border-radius: 15px;
+    }
+    
+    .alert-card {
+        border-radius: 12px;
+        border: none;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        margin-bottom: 15px;
+        transition: all 0.3s;
+    }
+    
+    .alert-card:hover {
+        box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+    }
+    
+    .alert-form {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+    }
+    
+    .alert-form .form-control, .alert-form .form-select {
+        border-radius: 10px;
+        border: none;
+        padding: 12px;
+    }
+    
+    .alert-badge-above {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+    }
+    
+    .alert-badge-below {
+        background: linear-gradient(135deg, #dc3545 0%, #fd7e14 100%);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+    }
+    
+    .triggered-card {
+        border-left: 4px solid #ffc107;
+        background: #fff3cd;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header -->
+    <div class="alerts-header text-center">
+        <h1 class="display-5 fw-bold mb-2">
+            <i class="fas fa-bell"></i> Cảnh Báo Giá
+        </h1>
+        <p class="lead mb-0">Nhận thông báo khi giá đạt mục tiêu</p>
+    </div>
+    
+    <!-- Create Alert Form -->
+    <div class="alert-form">
+        <h5 class="mb-4"><i class="fas fa-plus-circle"></i> Tạo Cảnh Báo Mới</h5>
+        <form method="POST" action="{{ url_for('create_alert') }}">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" name="symbol" placeholder="Mã CP (VD: FPT)" required pattern="[A-Za-z]{1,10}" style="text-transform: uppercase;">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="alert_type" required>
+                        <option value="">Chọn loại...</option>
+                        <option value="above">📈 Giá tăng trên</option>
+                        <option value="below">📉 Giá giảm dưới</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <input type="number" class="form-control" name="target_price" placeholder="Giá mục tiêu" required min="0" step="1000">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-light btn-lg w-100">
+                        <i class="fas fa-bell"></i> Tạo
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show">
+                    <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' }} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <div class="row">
+        <!-- Active Alerts -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">
+                        <i class="fas fa-bell text-primary"></i> Đang Hoạt Động 
+                        <span class="badge bg-primary rounded-pill">{{ active_alerts|length }}</span>
+                    </h5>
+                    
+                    {% if active_alerts %}
+                        {% for alert in active_alerts %}
+                        <div class="alert-card">
+                            <div class="card-body">
+                                <div class="row align-items-center">
+                                    <div class="col-md-3">
+                                        <h5 class="mb-0">{{ alert.symbol }}</h5>
+                                        <small class="text-muted">{{ alert.stock_name }}</small>
+                                    </div>
+                                    <div class="col-md-3 text-center">
+                                        <div class="text-muted small">Giá hiện tại</div>
+                                        <strong>{{ "{:,.0f}".format(alert.current_price) if alert.current_price else 'N/A' }} đ</strong>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <span class="alert-badge-{{ alert.alert_type }}">
+                                            {% if alert.alert_type == 'above' %}
+                                                📈 ≥ {{ "{:,.0f}".format(alert.target_price) }} đ
+                                            {% else %}
+                                                📉 ≤ {{ "{:,.0f}".format(alert.target_price) }} đ
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                    <div class="col-md-2 text-end">
+                                        <form method="POST" action="{{ url_for('delete_alert') }}" class="d-inline">
+                                            <input type="hidden" name="alert_id" value="{{ alert.id }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Xóa cảnh báo này?')">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted py-5">
+                            <i class="fas fa-bell-slash fa-3x mb-3" style="opacity: 0.3;"></i>
+                            <p>Chưa có cảnh báo nào</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Triggered Alerts -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">
+                        <i class="fas fa-check-circle text-warning"></i> Đã Kích Hoạt
+                        <span class="badge bg-warning text-dark rounded-pill">{{ triggered_alerts|length }}</span>
+                    </h5>
+                    
+                    {% if triggered_alerts %}
+                        {% for alert in triggered_alerts[:5] %}
+                        <div class="alert-card triggered-card">
+                            <div class="card-body p-3">
+                                <div><strong>{{ alert.symbol }}</strong></div>
+                                <small class="text-muted">
+                                    {{ alert.triggered_at.strftime('%d/%m %H:%M') if alert.triggered_at else 'N/A' }}
+                                </small>
+                                <div class="mt-2">
+                                    <span class="badge bg-secondary">
+                                        {{ "{:,.0f}".format(alert.target_price) }} đ
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted py-4">
+                            <i class="far fa-check-circle fa-2x mb-2" style="opacity: 0.3;"></i>
+                            <p class="small">Chưa có cảnh báo nào được kích hoạt</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto uppercase symbol input
+    document.querySelector('input[name="symbol"]').addEventListener('input', function(e) {
+        this.value = this.value.toUpperCase();
+    });
+    
+    // Auto-hide alerts
+    setTimeout(() => {
+        document.querySelectorAll('.alert').forEach(alert => {
+            new bootstrap.Alert(alert).close();
+        });
+    }, 5000);
+</script>
+{% endblock %}

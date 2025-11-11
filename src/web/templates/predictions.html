@@ -56,11 +56,11 @@
                     <div class="row text-center mb-3">
                         <div class="col-6">
                             <p class="text-muted small mb-1">Giá Hiện Tại</p>
-                            <h4 class="fw-bold">{{ "%.0f"|format(pred.current_price) }}</h4>
+                            <h4 class="fw-bold current-price">{{ "%.0f"|format(pred.current_price) }}</h4>
                         </div>
                         <div class="col-6">
                             <p class="text-muted small mb-1">Dự Đoán</p>
-                            <h4 class="fw-bold {% if pred.predicted_price > pred.current_price %}text-success{% else %}text-danger{% endif %}">
+                            <h4 class="fw-bold predicted-price {% if pred.predicted_price > pred.current_price %}text-success{% else %}text-danger{% endif %}">
                                 {{ "%.0f"|format(pred.predicted_price) }}
                             </h4>
                         </div>
@@ -71,7 +71,7 @@
                     <!-- Price Change -->
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <span class="text-muted">Thay Đổi:</span>
-                        <span class="fw-bold {% if pred.predicted_change > 0 %}text-success{% else %}text-danger{% endif %}">
+                        <span class="fw-bold change-percent {% if pred.predicted_change > 0 %}text-success{% else %}text-danger{% endif %}">
                             {% if pred.predicted_change > 0 %}
                                 <i class="fas fa-arrow-up"></i> +{{ "%.2f"|format(pred.predicted_change) }}%
                             {% else %}
@@ -84,21 +84,14 @@
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="text-muted small">Độ Tin Cậy:</span>
-                            <span class="fw-bold">{{ "%.1f"|format(pred.confidence * 100) }}%</span>
+                            <span class="fw-bold confidence-badge">{{ pred.confidence_pct_str }}%</span>
                         </div>
                         <div class="progress" style="height: 10px;">
-                            {% set confidence_pct = pred.confidence * 100 %}
-                            {% if confidence_pct >= 80 %}
-                                {% set bar_color = 'bg-success' %}
-                            {% elif confidence_pct >= 60 %}
-                                {% set bar_color = 'bg-warning' %}
-                            {% else %}
-                                {% set bar_color = 'bg-danger' %}
-                            {% endif %}
-                            <div class="progress-bar {{ bar_color }}" 
+                            <!-- Pre-calculated style to avoid Jinja2 linting issues -->
+                            <div class="progress-bar {{ pred.bar_color }}" 
                                  role="progressbar" 
-                                 style="width: {{ confidence_pct }}%"
-                                 aria-valuenow="{{ confidence_pct }}" 
+                                 style="{{ pred.progress_style }}"
+                                 aria-valuenow="{{ pred.confidence_pct }}" 
                                  aria-valuemin="0" 
                                  aria-valuemax="100">
                             </div>
@@ -202,6 +195,69 @@ document.addEventListener('DOMContentLoaded', function() {
     searchInput.addEventListener('input', filterAndSort);
     confidenceFilter.addEventListener('change', filterAndSort);
     sortBy.addEventListener('change', filterAndSort);
+    
+    // ========== REAL-TIME AUTO REFRESH ==========
+    async function updatePredictions() {
+        try {
+            const response = await fetch('/api/predictions/latest');
+            const data = await response.json();
+            
+            if (data.success && data.predictions.length > 0) {
+                // Update existing predictions or add new ones
+                data.predictions.forEach(pred => {
+                    const existingCard = document.querySelector(`.prediction-card[data-symbol="${pred.symbol}"]`);
+                    
+                    if (existingCard) {
+                        // Update existing card
+                        const currentPriceElem = existingCard.querySelector('.current-price');
+                        const predictedPriceElem = existingCard.querySelector('.predicted-price');
+                        const changePercentElem = existingCard.querySelector('.change-percent');
+                        const confidenceElem = existingCard.querySelector('.confidence-badge');
+                        
+                        if (currentPriceElem) {
+                            const newCurrentPrice = (pred.current_price * 1000).toLocaleString('vi-VN');
+                            if (currentPriceElem.textContent !== newCurrentPrice) {
+                                currentPriceElem.textContent = newCurrentPrice;
+                                currentPriceElem.style.backgroundColor = '#d4edda';
+                                setTimeout(() => currentPriceElem.style.backgroundColor = '', 1000);
+                            }
+                        }
+                        
+                        if (predictedPriceElem) {
+                            const newPredictedPrice = (pred.predicted_price * 1000).toLocaleString('vi-VN');
+                            if (predictedPriceElem.textContent !== newPredictedPrice) {
+                                predictedPriceElem.textContent = newPredictedPrice;
+                                predictedPriceElem.style.backgroundColor = '#cfe2ff';
+                                setTimeout(() => predictedPriceElem.style.backgroundColor = '', 1000);
+                            }
+                        }
+                        
+                        if (changePercentElem) {
+                            const changePercent = pred.change_percent;
+                            const sign = changePercent > 0 ? '+' : '';
+                            changePercentElem.textContent = `${sign}${changePercent.toFixed(2)}%`;
+                            changePercentElem.className = changePercent >= 0 ? 'text-success' : 'text-danger';
+                        }
+                        
+                        if (confidenceElem) {
+                            const confidence = (pred.confidence_score * 100).toFixed(0);
+                            confidenceElem.textContent = `${confidence}%`;
+                        }
+                    }
+                });
+                
+                console.log(`✅ Updated ${data.predictions.length} predictions`);
+            }
+        } catch (error) {
+            console.error('Error updating predictions:', error);
+        }
+    }
+    
+    // Update every 30 seconds
+    setInterval(updatePredictions, 30000);
+    
+    // Initial update after 5 seconds
+    setTimeout(updatePredictions, 5000);
 });
 </script>
 {% endblock %}

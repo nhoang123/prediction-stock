@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test TradingView Chart</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        #chart {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            border-left: 4px solid #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test TradingView Lightweight Charts</h1>
+    
+    <div class="info">
+        <strong>📋 Test Data:</strong> 5 sample candles (3 green, 2 red)
+    </div>
+    
+    <div id="chart" style="height: 400px;"></div>
+    
+    <div class="info" id="status">
+        ⏳ Đang tải...
+    </div>
+
+    <!-- Load TradingView Library v4.1.3 -->
+    <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+    
+    <script>
+        console.log('=== Starting Chart Test ===');
+        
+        // Check if library loaded
+        if (typeof LightweightCharts === 'undefined') {
+            document.getElementById('status').innerHTML = '❌ <strong>FAILED:</strong> TradingView library not loaded!';
+            console.error('LightweightCharts is undefined');
+        } else {
+            document.getElementById('status').innerHTML = '✅ <strong>SUCCESS:</strong> TradingView library loaded!';
+            console.log('✓ LightweightCharts loaded');
+            
+            // Create test data (5 candles)
+            const testData = [
+                { time: '2025-10-15', open: 100, high: 110, low: 95, close: 105 },   // Green candle
+                { time: '2025-10-16', open: 105, high: 115, low: 100, close: 102 },  // Red candle
+                { time: '2025-10-17', open: 102, high: 120, low: 98, close: 118 },   // Green candle
+                { time: '2025-10-18', open: 118, high: 125, low: 110, close: 112 },  // Red candle
+                { time: '2025-10-19', open: 112, high: 130, low: 108, close: 128 },  // Green candle
+            ];
+            
+            console.log('Test data:', testData);
+            
+            try {
+                // Create chart
+                const chartContainer = document.getElementById('chart');
+                const chart = LightweightCharts.createChart(chartContainer, {
+                    width: chartContainer.clientWidth,
+                    height: 400,
+                    layout: {
+                        background: { color: '#ffffff' },
+                        textColor: '#333',
+                    },
+                    grid: {
+                        vertLines: { color: '#e1e1e1' },
+                        horzLines: { color: '#e1e1e1' },
+                    },
+                });
+                
+                console.log('✓ Chart created');
+                
+                // Add candlestick series - v4 syntax
+                const candlestickSeries = chart.addCandlestickSeries({
+                    upColor: '#26a69a',
+                    downColor: '#ef5350',
+                    borderVisible: false,
+                    wickUpColor: '#26a69a',
+                    wickDownColor: '#ef5350',
+                });
+                
+                console.log('✓ Candlestick series added');
+                
+                // Set data
+                candlestickSeries.setData(testData);
+                console.log('✓ Data set');
+                
+                // Fit content
+                chart.timeScale().fitContent();
+                console.log('✓ Chart fitted');
+                
+                document.getElementById('status').innerHTML = 
+                    '✅ <strong>SUCCESS:</strong> Chart created with 5 candles (3 green 🟢, 2 red 🔴)';
+                
+                console.log('=== Chart Test Complete! ===');
+                
+                // Responsive
+                window.addEventListener('resize', () => {
+                    chart.applyOptions({ width: chartContainer.clientWidth });
+                });
+                
+            } catch (error) {
+                console.error('❌ Error:', error);
+                document.getElementById('status').innerHTML = 
+                    '❌ <strong>ERROR:</strong> ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

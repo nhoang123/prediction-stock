@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block title %}Watchlist - Stock Prediction{% endblock %}
+
+{% block extra_css %}
+<style>
+    .watchlist-header {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        padding: 3rem 0;
+        margin-bottom: 2rem;
+        border-radius: 15px;
+    }
+    
+    .watchlist-card {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+        margin-bottom: 20px;
+    }
+    
+    .watchlist-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .stock-symbol {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #667eea;
+    }
+    
+    .price-display {
+        font-size: 1.8rem;
+        font-weight: 700;
+    }
+    
+    .price-change-positive {
+        color: #28a745;
+    }
+    
+    .price-change-negative {
+        color: #dc3545;
+    }
+    
+    .action-btn {
+        transition: all 0.3s;
+    }
+    
+    .action-btn:hover {
+        transform: scale(1.05);
+    }
+    
+    .add-form {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+    }
+    
+    .add-form input {
+        border-radius: 10px;
+        border: none;
+        padding: 12px;
+    }
+    
+    .add-form button {
+        border-radius: 10px;
+        padding: 12px 30px;
+        font-weight: 600;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 5rem 2rem;
+        color: #6c757d;
+    }
+    
+    .empty-state i {
+        font-size: 6rem;
+        opacity: 0.3;
+        margin-bottom: 2rem;
+    }
+    
+    .stats-badge {
+        background: rgba(255,255,255,0.2);
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header -->
+    <div class="watchlist-header text-center">
+        <h1 class="display-5 fw-bold mb-2">
+            <i class="fas fa-star"></i> Danh Sách Theo Dõi
+        </h1>
+        <p class="lead mb-3">Theo dõi nhanh các mã cổ phiếu yêu thích</p>
+        <div class="stats-badge d-inline-block">
+            <i class="fas fa-chart-line"></i> {{ watchlist|length }} mã đang theo dõi
+        </div>
+    </div>
+    
+    <!-- Add Stock Form -->
+    <div class="add-form">
+        <form method="POST" action="{{ url_for('add_watchlist') }}" class="row g-3">
+            <div class="col-md-8">
+                <input type="text" 
+                       class="form-control form-control-lg" 
+                       name="symbol" 
+                       placeholder="Nhập mã cổ phiếu (VD: FPT, VNM, VCB...)" 
+                       required
+                       pattern="[A-Za-z]{1,10}"
+                       style="text-transform: uppercase;">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-light btn-lg w-100">
+                    <i class="fas fa-plus-circle"></i> Thêm vào danh sách
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                    <i class="fas fa-{{ 'exclamation-circle' if category == 'error' else 'check-circle' if category == 'success' else 'info-circle' }} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <!-- Watchlist -->
+    {% if watchlist %}
+        <div class="row">
+            {% for item in watchlist %}
+            <div class="col-lg-6 mb-4">
+                <div class="watchlist-card" data-symbol="{{ item.symbol }}">
+                    <div class="card-body p-4">
+                        <div class="row align-items-center">
+                            <div class="col-md-3">
+                                <div class="stock-symbol">{{ item.symbol }}</div>
+                                <small class="text-muted">
+                                    <i class="far fa-calendar-alt"></i>
+                                    {{ item.added_at.strftime('%d/%m/%Y') if item.get('added_at') else 'N/A' }}
+                                </small>
+                            </div>
+                            
+                            <div class="col-md-4 text-center">
+                                {% if item.current_price %}
+                                    <div class="price-display current-price">
+                                        {{ "{:,.0f}".format(item.current_price) }}
+                                    </div>
+                                    <small class="text-muted">VND</small>
+                                {% else %}
+                                    <div class="text-muted current-price">
+                                        <i class="fas fa-question-circle"></i> N/A
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-2 text-center">
+                                {% if item.daily_return %}
+                                    {% if item.daily_return > 0 %}
+                                        <div class="price-change price-change-positive fw-bold">
+                                            <i class="fas fa-arrow-up"></i>
+                                            +{{ "{:.2f}".format(item.daily_return) }}%
+                                        </div>
+                                    {% elif item.daily_return < 0 %}
+                                        <div class="price-change price-change-negative fw-bold">
+                                            <i class="fas fa-arrow-down"></i>
+                                            {{ "{:.2f}".format(item.daily_return) }}%
+                                        </div>
+                                    {% else %}
+                                        <div class="price-change text-secondary fw-bold">
+                                            <i class="fas fa-minus"></i> 0.00%
+                                        </div>
+                                    {% endif %}
+                                {% else %}
+                                    <div class="price-change text-muted">-</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-3 text-end">
+                                <a href="/stock/{{ item.symbol }}" class="btn btn-sm btn-primary action-btn mb-2 w-100">
+                                    <i class="fas fa-chart-line"></i> Xem
+                                </a>
+                                <form method="POST" action="{{ url_for('remove_watchlist') }}" class="d-inline w-100">
+                                    <input type="hidden" name="symbol" value="{{ item.symbol }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger action-btn w-100" 
+                                            onclick="return confirm('Xóa {{ item.symbol }} khỏi danh sách?')">
+                                        <i class="fas fa-trash-alt"></i> Xóa
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        {% if item.volume or item.ma_20 %}
+                        <div class="row mt-3 pt-3 border-top">
+                            <div class="col-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-chart-bar"></i> KL: 
+                                    <strong class="volume-value">{{ "{:,}".format(item.volume) if item.volume else 'N/A' }}</strong>
+                                </small>
+                            </div>
+                            <div class="col-6 text-end">
+                                <small class="text-muted">
+                                    <i class="fas fa-chart-area"></i> MA20: 
+                                    <strong>{{ "{:,.0f}".format(item.ma_20) if item.ma_20 else 'N/A' }}</strong>
+                                </small>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-star"></i>
+            <h4>Danh sách theo dõi trống</h4>
+            <p>Thêm các mã cổ phiếu yêu thích để theo dõi nhanh!</p>
+            <a href="/" class="btn btn-primary mt-3">
+                <i class="fas fa-home"></i> Xem danh sách cổ phiếu
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto uppercase input
+    document.querySelector('input[name="symbol"]').addEventListener('input', function(e) {
+        this.value = this.value.toUpperCase();
+    });
+    
+    // Auto-hide alerts after 5 seconds
+    setTimeout(function() {
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            const bsAlert = new bootstrap.Alert(alert);
+            bsAlert.close();
+        });
+    }, 5000);
+    
+    // ========== REAL-TIME AUTO REFRESH ==========
+    async function updateWatchlistPrices() {
+        try {
+            const response = await fetch('/api/watchlist/prices');
+            const data = await response.json();
+            
+            if (data.success && data.prices.length > 0) {
+                data.prices.forEach(price => {
+                    const card = document.querySelector(`.watchlist-card[data-symbol="${price.symbol}"]`);
+                    if (!card) return;
+                    
+                    // Update current price
+                    const priceElem = card.querySelector('.current-price');
+                    if (priceElem) {
+                        const newPrice = (price.current_price * 1000).toLocaleString('vi-VN');
+                        if (priceElem.textContent !== newPrice) {
+                            priceElem.textContent = newPrice;
+                            priceElem.style.transition = 'all 0.3s ease';
+                            priceElem.style.backgroundColor = '#d4edda';
+                            setTimeout(() => priceElem.style.backgroundColor = '', 1000);
+                        }
+                    }
+                    
+                    // Update change percent
+                    const changeElem = card.querySelector('.price-change');
+                    if (changeElem) {
+                        const changePercent = price.change_percent;
+                        const sign = changePercent > 0 ? '+' : '';
+                        changeElem.textContent = `${sign}${changePercent.toFixed(2)}%`;
+                        
+                        // Update color
+                        changeElem.classList.remove('price-change-positive', 'price-change-negative');
+                        if (changePercent >= 0) {
+                            changeElem.classList.add('price-change-positive');
+                        } else {
+                            changeElem.classList.add('price-change-negative');
+                        }
+                    }
+                    
+                    // Update volume
+                    const volumeElem = card.querySelector('.volume-value');
+                    if (volumeElem && price.volume) {
+                        volumeElem.textContent = price.volume.toLocaleString('vi-VN');
+                    }
+                });
+                
+                console.log(`✅ Updated ${data.prices.length} watchlist prices`);
+            }
+        } catch (error) {
+            console.error('Error updating watchlist prices:', error);
+        }
+    }
+    
+    // Update every 30 seconds
+    setInterval(updateWatchlistPrices, 30000);
+    
+    // Initial update after 5 seconds
+    setTimeout(updateWatchlistPrices, 5000);
+</script>
+{% endblock %}

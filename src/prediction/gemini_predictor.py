@@ -65,11 +65,11 @@ class GeminiStockPredictor:
         if not api_key:
             raise ValueError("Gemini API key is required. Set GEMINI_API_KEY environment variable.")
         
-        # Configure Gemini
+        # Configure Gemini API
         genai.configure(api_key=api_key)
         
-        # Initialize model
-        self.model = genai.GenerativeModel('gemini-1.5-flash')
+        # Initialize model - using gemini-2.0-flash (latest stable free model)
+        self.model = genai.GenerativeModel('gemini-2.0-flash')
         
         # Generation config
         self.generation_config = {
@@ -322,20 +322,43 @@ Lưu ý: Đây là phân tích kỹ thuật, không phải lời khuyên đầu 
         return results
 
 
-def create_prediction_request_from_data(symbol: str, clean_data: pd.DataFrame, 
-                                       prediction_period: str = '1week') -> PredictionRequest:
+def create_prediction_request_from_data(symbol: str, historical_df: pd.DataFrame = None,
+                                       clean_data: pd.DataFrame = None, 
+                                       prediction_period: str = '1week',
+                                       period: str = None) -> PredictionRequest:
     """
-    Tạo PredictionRequest từ clean data DataFrame
+    Tạo PredictionRequest từ DataFrame
     Args:
         symbol: Stock symbol
-        clean_data: DataFrame từ stock_clean table
-        prediction_period: Prediction timeframe
+        historical_df: DataFrame với dữ liệu lịch sử (ưu tiên)
+        clean_data: DataFrame từ stock_clean table (backward compatibility)
+        prediction_period: Prediction timeframe (deprecated, use 'period')
+        period: Prediction timeframe ('1day', '1week', '1month')
     Returns:
         PredictionRequest object
     """
     
-    # Filter data for this symbol
-    symbol_data = clean_data[clean_data['symbol'] == symbol].sort_values('date')
+    # Use 'period' if provided, otherwise use 'prediction_period'
+    if period is not None:
+        prediction_period = period
+    
+    # Use historical_df if provided, otherwise use clean_data
+    if historical_df is not None:
+        symbol_data = historical_df.copy()
+        # If symbol column exists, filter by it
+        if 'symbol' in symbol_data.columns:
+            symbol_data = symbol_data[symbol_data['symbol'] == symbol]
+    elif clean_data is not None:
+        symbol_data = clean_data[clean_data['symbol'] == symbol].sort_values('date')
+    else:
+        raise ValueError("Either historical_df or clean_data must be provided")
+    
+    if symbol_data.empty:
+        raise ValueError(f"No data found for symbol: {symbol}")
+    
+    # Sort by date
+    if 'date' in symbol_data.columns:
+        symbol_data = symbol_data.sort_values('date')
     
     if symbol_data.empty:
         raise ValueError(f"No data found for symbol: {symbol}")

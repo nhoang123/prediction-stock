@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Danh Sách Cổ Phiếu - VN Stock{% endblock %}
+{% block title %}Danh Sách Cổ Phiếu - DNU Stock{% endblock %}
 
 {% block content %}
 <div class="container">
@@ -9,17 +9,20 @@
         <div class="col-12">
             <div class="card bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
                 <div class="card-body text-center py-5">
-                    <h1 class="display-4 fw-bold">
+                    <h1 class="display-4 fw-bold" style="color: #1310afff; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
                         <i class="fas fa-chart-line"></i> 
                         Thị Trường Chứng Khoán Việt Nam
                     </h1>
-                    <p class="lead">Theo dõi và dự đoán giá cổ phiếu với AI</p>
+                    <p class="lead" style="color: #dadd1fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">Theo dõi và dự đoán giá cổ phiếu với AI</p>
                     <div class="mt-3">
                         <span class="badge bg-light text-dark fs-6">
                             <i class="fas fa-building"></i> {{ total_stocks }} Mã CK
                         </span>
-                        <span class="badge bg-light text-dark fs-6 ms-2">
-                            <i class="fas fa-clock"></i> Cập nhật 6h/lần
+                        <span class="badge bg-success text-white fs-6 ms-2" id="realtimeStatus">
+                            <i class="fas fa-circle" style="font-size: 8px;"></i> Real-time Active
+                        </span>
+                        <span class="badge bg-light text-dark fs-6 ms-2" id="lastUpdate">
+                            <i class="fas fa-sync-alt"></i> Đang tải...
                         </span>
                     </div>
                 </div>
@@ -54,13 +57,21 @@
                                 {{ stock.date[:10] if stock.date else 'N/A' }}
                             </small>
                         </div>
-                        <span class="badge {% if stock.trend == 'up' %}bg-success{% else %}bg-danger{% endif %} rounded-pill">
-                            {% if stock.trend == 'up' %}
-                                <i class="fas fa-arrow-up"></i>
-                            {% else %}
-                                <i class="fas fa-arrow-down"></i>
-                            {% endif %}
-                        </span>
+                        <div class="d-flex gap-2">
+                            <form method="POST" action="/watchlist/add" class="d-inline">
+                                <input type="hidden" name="symbol" value="{{ stock.symbol }}">
+                                <button type="submit" class="btn btn-sm btn-outline-warning" title="Thêm vào danh sách theo dõi">
+                                    <i class="fas fa-star"></i>
+                                </button>
+                            </form>
+                            <span class="badge {% if stock.trend == 'up' %}bg-success{% else %}bg-danger{% endif %} rounded-pill">
+                                {% if stock.trend == 'up' %}
+                                    <i class="fas fa-arrow-up"></i>
+                                {% else %}
+                                    <i class="fas fa-arrow-down"></i>
+                                {% endif %}
+                            </span>
+                        </div>
                     </div>
                     
                     <div class="price-section mb-3">
@@ -101,6 +112,75 @@
 
 {% block extra_js %}
 <script>
+    // Real-time data update
+    let isUpdating = false;
+    
+    async function updateRealtimeData() {
+        if (isUpdating) return;
+        isUpdating = true;
+        
+        try {
+            const response = await fetch('/api/realtime/all');
+            const result = await response.json();
+            
+            if (result.success && result.data) {
+                result.data.forEach(stock => {
+                    updateStockCard(stock);
+                });
+                
+                // Update timestamp badge
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('vi-VN');
+                document.getElementById('lastUpdate').innerHTML = 
+                    `<i class="fas fa-check-circle"></i> ${timeStr}`;
+                document.getElementById('realtimeStatus').className = 
+                    'badge bg-success text-white fs-6 ms-2';
+                
+                console.log(`✅ Updated ${result.count} stocks at ${timeStr}`);
+            }
+        } catch (error) {
+            console.error('Error updating realtime data:', error);
+        } finally {
+            isUpdating = false;
+        }
+    }
+    
+    function updateStockCard(stock) {
+        const card = document.querySelector(`[data-symbol="${stock.symbol}"]`);
+        if (!card) return;
+        
+        // Update price
+        const priceElement = card.querySelector('.price');
+        if (priceElement && stock.current_price) {
+            const oldPrice = parseFloat(priceElement.textContent.replace(/[^0-9.]/g, ''));
+            // API trả về giá đơn vị nghìn (24.95) → nhân 1000 để hiển thị đầy đủ (24,950)
+            const newPrice = stock.current_price * 1000;
+            
+            priceElement.textContent = newPrice.toLocaleString('vi-VN', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            });
+            
+            // Animation khi giá thay đổi
+            if (oldPrice !== newPrice) {
+                priceElement.style.transition = 'all 0.3s ease';
+                priceElement.style.backgroundColor = newPrice > oldPrice ? '#d4edda' : '#f8d7da';
+                setTimeout(() => {
+                    priceElement.style.backgroundColor = '';
+                }, 1000);
+            }
+        }
+        
+        // Update change percent
+        const changeElement = card.querySelector('.price-change');
+        if (changeElement && stock.change_percent !== undefined) {
+            const changePercent = stock.change_percent;
+            const sign = changePercent > 0 ? '+' : '';
+            changeElement.textContent = `${sign}${changePercent.toFixed(2)}%`;
+            changeElement.className = changePercent >= 0 ? 'price-change text-success' : 'price-change text-danger';
+        }
+    }
+    
     // Search functionality
     document.getElementById('searchInput').addEventListener('input', function(e) {
         const searchTerm = e.target.value.toLowerCase();
@@ -124,5 +204,12 @@
             document.getElementById('noResults').classList.add('d-none');
         }
     });
+    
+    // Auto-update mỗi 30 giây
+    setInterval(updateRealtimeData, 30000);
+    
+    // Update ngay khi load trang
+    setTimeout(updateRealtimeData, 2000);
+
 </script>
 {% endblock %}

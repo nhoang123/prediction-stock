@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}Thông Tin Tài Khoản{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-card {
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease;
+    }
+    
+    .profile-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .profile-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 3rem 2rem;
+        text-align: center;
+        color: white;
+    }
+    
+    .profile-avatar {
+        width: 120px;
+        height: 120px;
+        background: white;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 60px;
+        color: #667eea;
+        margin-bottom: 1rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    
+    .stat-card {
+        border-radius: 12px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: none;
+        background: white;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+    
+    .stat-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+    
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin-bottom: 0.5rem;
+    }
+    
+    .info-row {
+        padding: 1rem 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .info-row:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        font-weight: 600;
+        color: #6c757d;
+    }
+    
+    .info-value {
+        color: #212529;
+    }
+    
+    .badge-admin {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+    
+    .recent-activity {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 1.5rem;
+    }
+    
+    .activity-item {
+        padding: 1rem;
+        background: white;
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+        transition: all 0.2s ease;
+    }
+    
+    .activity-item:hover {
+        background: #e3f2fd;
+        transform: translateX(5px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Back Button -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <a href="/" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left"></i> Quay Lại
+            </a>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row">
+        <!-- Profile Card -->
+        <div class="col-lg-4 mb-4">
+            <div class="card profile-card border-0">
+                <div class="profile-header">
+                    <div class="profile-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <h3 class="mb-2">{{ user.username }}</h3>
+                    <p class="mb-0">{{ user.email }}</p>
+                    {% if user.is_admin %}
+                    <div class="mt-3">
+                        <span class="badge badge-admin">
+                            <i class="fas fa-crown"></i> Quản Trị Viên
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="card-body p-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-info-circle text-primary"></i> Thông Tin Cá Nhân
+                    </h5>
+                    
+                    <div class="info-row">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="info-label">
+                                <i class="fas fa-user me-2"></i>Họ và tên
+                            </span>
+                            <span class="info-value">{{ user.full_name }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="info-label">
+                                <i class="fas fa-calendar-plus me-2"></i>Ngày tạo
+                            </span>
+                            <span class="info-value">{{ user.created_at.strftime('%d/%m/%Y') }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-row">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="info-label">
+                                <i class="fas fa-clock me-2"></i>Đăng nhập gần nhất
+                            </span>
+                            <span class="info-value">
+                                {% if user.last_login %}
+                                    {{ user.last_login.strftime('%d/%m/%Y %H:%M') }}
+                                {% else %}
+                                    Chưa có
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics & Activity -->
+        <div class="col-lg-8">
+            <!-- Statistics Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4 mb-3">
+                    <div class="stat-card">
+                        <div class="stat-icon text-warning">
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <div class="stat-value text-warning">{{ user.watchlist_count }}</div>
+                        <div class="text-muted">Cổ Phiếu Theo Dõi</div>
+                        <a href="/watchlist" class="btn btn-sm btn-outline-warning mt-2">
+                            <i class="fas fa-eye"></i> Xem Chi Tiết
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <div class="stat-card">
+                        <div class="stat-icon text-danger">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <div class="stat-value text-danger">{{ user.alerts_count }}</div>
+                        <div class="text-muted">Cảnh Báo Giá</div>
+                        <a href="/alerts" class="btn btn-sm btn-outline-danger mt-2">
+                            <i class="fas fa-eye"></i> Xem Chi Tiết
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="col-md-4 mb-3">
+                    <div class="stat-card">
+                        <div class="stat-icon text-info">
+                            <i class="fas fa-history"></i>
+                        </div>
+                        <div class="stat-value text-info">{{ user.history_count }}</div>
+                        <div class="text-muted">Lượt Xem</div>
+                        <a href="/history" class="btn btn-sm btn-outline-info mt-2">
+                            <i class="fas fa-eye"></i> Xem Chi Tiết
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 pt-4">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clock text-primary"></i> Hoạt Động Gần Đây
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_views %}
+                    <div class="recent-activity">
+                        {% for view in recent_views %}
+                        <div class="activity-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">
+                                        <i class="fas fa-chart-line text-primary me-2"></i>
+                                        <a href="/stock/{{ view.symbol }}" class="text-decoration-none">
+                                            {{ view.symbol }}
+                                        </a>
+                                    </h6>
+                                    <small class="text-muted">
+                                        <i class="far fa-clock me-1"></i>
+                                        {{ view.viewed_at.strftime('%d/%m/%Y %H:%M') }}
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    {% if view.current_price %}
+                                    <div class="fw-bold">{{ '{:,.0f}'.format(view.current_price) }} VNĐ</div>
+                                    {% endif %}
+                                    {% if view.price_change %}
+                                    <small class="badge {% if view.price_change > 0 %}bg-success{% else %}bg-danger{% endif %}">
+                                        {% if view.price_change > 0 %}+{% endif %}{{ '{:.2f}'.format(view.price_change) }}%
+                                    </small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+                        <p>Chưa có hoạt động nào</p>
+                        <a href="/" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Khám Phá Cổ Phiếu
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-white border-0 pt-4">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt text-warning"></i> Thao Tác Nhanh
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <a href="/dashboard" class="btn btn-outline-primary w-100 py-3">
+                                <i class="fas fa-chart-pie fa-2x d-block mb-2"></i>
+                                Dashboard
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="/predictions" class="btn btn-outline-success w-100 py-3">
+                                <i class="fas fa-crystal-ball fa-2x d-block mb-2"></i>
+                                Dự Đoán
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="/watchlist" class="btn btn-outline-warning w-100 py-3">
+                                <i class="fas fa-star fa-2x d-block mb-2"></i>
+                                Theo Dõi
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
